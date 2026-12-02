@@ -1,0 +1,71 @@
+# hygiene_terms.txt -- the DEFAULT, always-on screening layer for
+# tests/test_hygiene.py. Tracked, and deliberately GENERIC: every line here is a
+# category pattern that any project could ship. Nothing in this file names a
+# client, a commercial partner, a product, a site, a person, or a machine --
+# those belong in the private, gitignored `.hygiene_blocklist`, which the test
+# applies ADDITIVELY on top of this one when it is present.
+#
+# FORMAT: one case-insensitive Python regex per line; '#' starts a comment;
+# blank lines ignored. A line that is not a valid regex is used as a literal
+# substring instead, so a plain name in the private layer keeps working.
+#
+# WHAT A HIT MEANS: not proof of a leak -- proof that a human must read the line
+# before this repo is published. The screen is deliberately tuned so that the
+# generic vocabulary this package actually uses ("service client", "a commercial
+# 3D product", "an archive contract") does not trip it, while the phrasings that
+# only appear when internal material was pasted in DO.
+#
+# Not screened here, on purpose:
+#   * `/Users/` and `/Volumes/` -- their own unconditional test
+#     (`test_no_machine_absolute_paths`) owns them and names them in its message.
+#   * email addresses -- the package author's contact address is intentional
+#     packaging metadata (`pyproject.toml`), so a blanket email pattern would
+#     screen a fact we mean to publish.
+#   * site names, product names, person names, host names -- not expressible
+#     generically. That is exactly what the private layer is for.
+
+# --- confidentiality and distribution markings -----------------------------
+\bproprietary\b
+\bconfidential
+\bnon-?disclosure\b
+\bnda\b
+\btrade secrets?\b
+\binternal use only\b
+\binternal-only\b
+\bcommercially sensitive\b
+\bdo not (distribute|circulate|share)\b
+\bnot for (release|distribution|publication)\b
+\bembargo
+
+# --- commercial-relationship vocabulary ------------------------------------
+# The bare words "client" and "contract" are not screened: this package uses
+# both as generic technical terms (a service client; a frozen output contract).
+# Screened instead are the phrasings that only make sense about a real customer.
+\bcustomers?\b
+\bdeliverables?\b
+\bstatement of work\b
+\bpurchase orders?\b
+\binvoices?\b
+\bunder contract\b
+\bcontracted (to|with|by)\b
+\bour clients?\b
+\bthe client'?s\b
+\bclient (names?|sites?|deliverables?)\b
+\bclient[- ]specific\b
+\bcompany\b
+\bcorporation\b
+\bllc\b
+
+# --- credentials and tokens (never publishable, in any project) ------------
+-----begin [a-z ]*private key
+\baws_secret_access_key\b
+\baws_access_key_id\b
+\bghp_[a-z0-9]{20,}
+\bxox[baprs]-[a-z0-9-]{10,}
+\bpasswords?\b
+
+# --- user/home absolute paths ----------------------------------------------
+# (the external-volume and macOS home prefixes are covered by the always-on
+#  absolute-path test; these are the remaining home-directory forms)
+/home/
+c:\\users
