@@ -199,7 +199,12 @@ def copernicus_mosaic(tiles, bounds, vrt_fn):
         ds = None
     #Coarsest first: where tiles overlap, the last source (finest) is the one read
     info.sort(key=lambda i: -i[0])
-    res_x, _, x0, y0, _, _, res_y = info[-1]
+    #The grid comes from the finest tile that intersects the unpadded bounds. A finer tile that is only
+    #in the padding supplies kernel neighbors; taking its grid would interpolate the requested area twice.
+    inside = [i for i in info if i[2] < bounds[2] and i[4] > bounds[0] and i[5] < bounds[3] and i[3] > bounds[1]]
+    if len(inside) == 0:
+        raise RuntimeError(f"No Copernicus tiles found on the public bucket for bounds {bounds}")
+    res_x, _, x0, y0, _, _, res_y = inside[-1]
     eps = 1e-6
     minx = x0 + math.floor((min(i[2] for i in info) - x0) / res_x + eps) * res_x
     maxx = x0 + math.ceil((max(i[4] for i in info) - x0) / res_x - eps) * res_x

@@ -64,8 +64,9 @@ environment variable).
   grid. `fetch_bucket()` mosaics the native tiles instead and the warp
   resamples them. Passing tiles to the warp one by one cuts the kernel off at
   tile edges (errors of several meters in the edge columns); keep the mosaic
-  and its padding. The mosaic sits on the grid of the finest band present, so
-  that band is not resampled twice.
+  and its padding. The mosaic sits on the grid of the finest band among the
+  tiles that intersect the unpadded bounds, so that band is not resampled
+  twice. A finer tile that is only in the padding must not set the grid.
 - The bucket window (`get_window()`) is built to match the API window pixel
   for pixel. Keep that property when changing it.
 - The API key goes in the request parameters. Never print the request URL or
