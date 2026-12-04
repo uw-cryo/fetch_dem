@@ -197,14 +197,18 @@ def copernicus_mosaic(tiles, bounds, vrt_fn):
         gt = ds.GetGeoTransform()
         info.append((gt[1], url, gt[0], gt[3], gt[0] + ds.RasterXSize * gt[1], gt[3] + ds.RasterYSize * gt[5], -gt[5]))
         ds = None
-    #Coarsest first: where tiles overlap, the last source (finest) is the one read
-    info.sort(key=lambda i: -i[0])
     #The grid comes from the finest tile that intersects the unpadded bounds. A finer tile that is only
     #in the padding supplies kernel neighbors; taking its grid would interpolate the requested area twice.
-    inside = [i for i in info if i[2] < bounds[2] and i[4] > bounds[0] and i[5] < bounds[3] and i[3] > bounds[1]]
+    #Tiles extend half a pixel past their 1 x 1 degree cell, so the test uses the cell (rounded extent):
+    #a box with its edge on a band boundary does not intersect the neighbor tile across it.
+    inside = [i for i in info if round(i[2]) < bounds[2] and round(i[4]) > bounds[0]
+              and round(i[5]) < bounds[3] and round(i[3]) > bounds[1]]
     if len(inside) == 0:
         raise RuntimeError(f"No Copernicus tiles found on the public bucket for bounds {bounds}")
-    res_x, _, x0, y0, _, _, res_y = inside[-1]
+    res_x, _, x0, y0, _, _, res_y = min(inside, key=lambda i: i[0])
+    #Neighboring tiles share their edge row or column, and where sources overlap the last one is read.
+    #Tiles on the chosen grid go last, so their edge pixels are read unchanged. The others go coarsest first.
+    info.sort(key=lambda i: (abs(i[0] - res_x) < 1e-12, -i[0]))
     eps = 1e-6
     minx = x0 + math.floor((min(i[2] for i in info) - x0) / res_x + eps) * res_x
     maxx = x0 + math.ceil((max(i[4] for i in info) - x0) / res_x - eps) * res_x
