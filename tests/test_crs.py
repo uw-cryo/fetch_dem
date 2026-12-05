@@ -173,3 +173,50 @@ def test_native_tile_trigger():
     assert ot.use_native_tiles(cop, [7.0, 49.9, 7.2, 50.0])
     assert ot.use_native_tiles(cop, [-70.0, -52.0, -69.8, -51.8])
     assert not ot.use_native_tiles(srtm, [7.0, 55.0, 7.2, 55.2])
+
+
+def test_exception_state_is_scoped_to_the_calling_thread(monkeypatch):
+    """get_dem() raises GDAL errors as exceptions without changing the state seen by other threads or the caller"""
+    import threading
+    from osgeo import gdal, osr
+    if not hasattr(gdal, "ExceptionMgr"):
+        pytest.skip("GDAL before 3.7 has a process-wide exception state")
+    seen = {}
+    started, release = threading.Event(), threading.Event()
+
+    def fake_get_dem(*args):
+        seen["inside"] = (gdal.GetUseExceptions(), osr.GetUseExceptions())
+        started.set()
+        release.wait(5)
+        raise RuntimeError("fail on purpose")
+
+    monkeypatch.setattr(ot, "_get_dem", fake_get_dem)
+    # The main thread reads the process-wide state, which the call must leave alone
+    prev = (gdal.GetUseExceptions(), osr.GetUseExceptions())
+    gdal.DontUseExceptions()
+    osr.DontUseExceptions()
+    try:
+        errors = []
+
+        def run():
+            try:
+                ot.get_dem("COP30", MICHIGAN)
+            except RuntimeError as e:
+                errors.append(e)
+
+        t = threading.Thread(target=run)
+        t.start()
+        started.wait(5)
+        seen["other"] = (gdal.GetUseExceptions(), osr.GetUseExceptions())
+        release.set()
+        t.join(5)
+        seen["after"] = (gdal.GetUseExceptions(), osr.GetUseExceptions())
+    finally:
+        if prev[0]:
+            gdal.UseExceptions()
+        if prev[1]:
+            osr.UseExceptions()
+    assert seen["inside"] == (1, 1)
+    assert seen["other"] == (0, 0)
+    assert len(errors) == 1
+    assert seen["after"] == (0, 0)

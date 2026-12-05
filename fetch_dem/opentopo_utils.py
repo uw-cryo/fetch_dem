@@ -314,8 +314,13 @@ def get_dem(demtype, bounds, apikey=None, out_fn=None, proj=None, local_utm=Fals
     out_DEM: str
         path to output DEM
     """
-    from osgeo import gdal
-    #GDAL errors are raised as exceptions here. The setting of the calling process is restored on return.
+    from osgeo import gdal, osr
+    #GDAL and OSR errors are raised as exceptions here. ExceptionMgr (GDAL 3.7 and later) sets the exception state
+    #for the calling thread only and restores it on return, so other threads that use GDAL are not affected.
+    if hasattr(gdal, 'ExceptionMgr') and hasattr(osr, 'ExceptionMgr'):
+        with gdal.ExceptionMgr(useExceptions=True), osr.ExceptionMgr(useExceptions=True):
+            return _get_dem(demtype, bounds, apikey, out_fn, proj, local_utm, source)
+    #Older GDAL: the exception state is global to the process. Concurrent calls from several threads are not safe.
     use_exceptions = gdal.GetUseExceptions()
     gdal.UseExceptions()
     try:
@@ -457,11 +462,17 @@ def _get_dem(demtype, bounds, apikey, out_fn, proj, local_utm, source):
         if sidecar_crs is not None:
             srs = osr.SpatialReference()
             srs.ImportFromWkt(sidecar_crs.to_wkt())
+            #A GeoTIFF opened read-only stores a CRS set on it in the .aux.xml sidecar (PAM), not in the file
             ds = gdal.Open(out_fn, gdal.GA_ReadOnly)
             ds.SetSpatialRef(srs)
             ds = None
-            if os.path.exists(out_fn + '.aux.xml'):
+            #Check that the sidecar holds the 3D CRS: reopen and compare
+            ds = gdal.Open(out_fn, gdal.GA_ReadOnly)
+            stored = ds.GetSpatialRef()
+            ds = None
+            if stored is not None and stored.GetAxesCount() == 3 and stored.IsSame(srs):
                 print(f"The 3D CRS of {out_fn} is stored in {out_fn}.aux.xml. Keep the two files together.")
             else:
-                print(f"Warning: {out_fn}.aux.xml was not written (GDAL_PAM_ENABLED=NO?). {out_fn} has the horizontal CRS only.")
+                print(f"Warning: the 3D CRS was not stored in {out_fn}.aux.xml (GDAL_PAM_ENABLED=NO?). "
+                      f"{out_fn} has the horizontal CRS only.")
     return out_fn
