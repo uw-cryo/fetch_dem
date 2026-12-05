@@ -59,18 +59,9 @@ CENTRAL_TERMS = Path(
     )
 )
 
-SCAN_SUFFIXES = {
-    ".py",
-    ".md",
-    ".toml",
-    ".cfg",
-    ".txt",
-    ".yml",
-    ".yaml",
-    ".sh",
-    ".env",
-    ".lock",
-}
+#: text is detected by content, not by suffix: a NUL byte in the first 8 KiB marks a binary file.
+#: A suffix allowlist skipped tracked text such as .gitignore, LICENSE, *.json and Makefile.
+BINARY_SNIFF = 8192
 # drop "sandbox" here if the repo wants its sandbox/ scripts and notes screened too
 SKIP_PARTS = {
     ".git",
@@ -103,19 +94,16 @@ def _candidates() -> Iterable[Path]:
 
 def _tracked_texts() -> Iterator[tuple[Path, str]]:
     for p in _candidates():
-        # the basename too: a file named exactly `.env` has no suffix (Path('.env').suffix
-        # is ''), so a suffix test alone let it pass every screen (PR #6 Copilot pass 3)
-        if (
-            p.is_dir()
-            or not p.exists()
-            or (p.suffix not in SCAN_SUFFIXES and p.name not in SCAN_SUFFIXES)
-        ):
+        if p.is_dir() or not p.exists():
             continue
         if any(part in SKIP_PARTS or part.endswith(".egg-info") for part in p.parts):
             continue
         if p.name in SELF:
             continue
-        yield p, p.read_text(errors="replace")
+        data = p.read_bytes()
+        if b"\0" in data[:BINARY_SNIFF]:
+            continue
+        yield p, data.decode("utf-8", errors="replace")
 
 
 def _compile(path: Path) -> list[tuple[str, re.Pattern[str]]]:

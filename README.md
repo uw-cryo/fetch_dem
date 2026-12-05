@@ -87,7 +87,7 @@ Bounds that extend beyond the extent of a product are clipped to that extent. Th
 
 ## Requirements
 - python 3.8+
-- GDAL 3+ with python bindings
+- GDAL 3+ with python bindings, installed before fetch_dem (for example from conda-forge). `pip install .` installs the other requirements but not GDAL.
 - pyproj
 - geopandas
 - rasterio

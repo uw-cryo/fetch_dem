@@ -11,8 +11,8 @@ That table is load-bearing.
 
 No environment file ships with the repo. Needs python 3.8+, GDAL 3+ with
 python bindings (`osgeo`), pyproj, geopandas, rasterio, and requests.
-`setup.py` declares only `requests`, so a plain `pip install .` does not give
-a working environment by itself.
+`setup.py` declares all but GDAL, which pip cannot install portably: install
+GDAL with its bindings first (conda-forge), then `pip install .`.
 
 ## Commands
 
