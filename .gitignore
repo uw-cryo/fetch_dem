@@ -1,3 +1,21 @@
+# sandbox/ holds experimental work and is ignored; only the README
+# documenting the convention is tracked (see sandbox/README.md)
+sandbox/*
+!sandbox/README.md
+
+# drafts of issues/PR text are reviewed and posted, never shipped
+docs/upstream_drafts/
+
+# local untracked review staging dirs
+/review/
+/review_superseded/
+
+# private, per-clone screening terms for tests/test_hygiene.py
+.hygiene_blocklist
+
+# local agent notes
+CLAUDE.local.md
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]

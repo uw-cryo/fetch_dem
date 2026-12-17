@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 
-from distutils.core import setup
+from setuptools import setup
 
 setup(name='fetch_dem',
       version='0.1',
@@ -11,5 +11,7 @@ setup(name='fetch_dem',
       long_description=open('README.md').read(),
       url='https://github.com/uw-cryo/fetch_dem.git',
       packages=['fetch_dem'],
-      install_requires=['requests']
+      #GDAL and its python bindings (osgeo) are also needed. They are not listed here: the pip package
+      #must match a GDAL library installed separately (conda-forge provides both).
+      install_requires=['requests', 'pyproj', 'geopandas', 'rasterio']
       )
